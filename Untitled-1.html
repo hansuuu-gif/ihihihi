@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Happy Birthday 🎉</title>
+    <style>
+        /* Reset & layout */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #fdf6f0, #ffe8f8);
+        }
+
+        .wrap {
+            min-height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            text-align: center;
+            gap: 24px;
+            flex-direction: column;
+        }
+
+        /* Card */
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.85));
+            border-radius: 18px;
+            padding: 36px;
+            width: 100%;
+            max-width: 720px;
+            box-shadow: 0 10px 30px rgba(20, 20, 40, 0.12);
+            position: relative;
+            overflow: visible;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+            color: #2a2140;
+        }
+
+        p.lead {
+            font-size: 1.05rem;
+            color: #564863;
+            margin-bottom: 18px;
+        }
+
+        /* Button */
+        .btn {
+            display: inline-block;
+            padding: 14px 26px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ff6b9b, #ffb86b);
+            color: white;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 8px 18px rgba(255, 110, 140, 0.24), 0 2px 6px rgba(0, 0, 0, 0.08);
+            transition: transform .12s ease, box-shadow .12s ease;
+            font-size: 1.05rem;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+        }
+
+        .small {
+            font-size: .9rem;
+            opacity: .9;
+            margin-top: 8px;
+            color: #6b5976;
+        }
+
+        /* Cake emoji */
+        .emoji {
+            font-size: 5rem;
+            filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.08));
+            margin-bottom: 12px;
+        }
+
+        /* Confetti canvas sits full-screen but pointer-events:none */
+        #confetti {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* Responsive */
+        @media (max-width:520px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+
+            .emoji {
+                font-size: 3.4rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="confetti"></canvas>
+
+    <div class="wrap">
+        <div class="card" role="main" aria-labelledby="hb-title">
+            <div class="emoji" aria-hidden="true">🎂</div>
+            <h1 id="hb-title">Happy Birthday</h1>
+            <p class="lead">Semoga harimu penuh tawa, keceriaan, dan kejutan manis 🎉</p>
+
+            <button id="surpriseBtn" class="btn" aria-pressed="false">Click Here!</button>
+            <div class="small">Tekan tombol untuk kembang api confetti dan musik (opsional).</div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- Simple confetti animation ----------
+        (function () {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            let W = canvas.width = window.innerWidth;
+            let H = canvas.height = window.innerHeight;
+            const pieces = [];
+            const colors = ["#ff6b9b", "#ffd166", "#7afcff", "#9b8cff", "#8ee3a6", "#ffb86b"];
+
+            function rand(min, max) { return Math.random() * (max - min) + min; }
+
+            function Piece() {
+                this.x = rand(0, W);
+                this.y = rand(-H, 0);
+                this.size = rand(6, 14);
+                this.w = this.size * 1.6;
+                this.h = this.size * 0.6;
+                this.color = colors[Math.floor(rand(0, colors.length))];
+                this.rotation = rand(0, 360);
+                this.rotateSpeed = rand(-6, 6);
+                this.vx = rand(-1.5, 1.5);
+                this.vy = rand(2, 6);
+                this.opacity = rand(.8, 1);
+                this.tilt = rand(-10, 10);
+            }
+            Piece.prototype.update = function () {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += this.rotateSpeed;
+                this.vy += 0.02; // gravity
+                if (this.y > H + 30) {
+                    // recycle
+                    this.x = rand(0, W);
+                    this.y = rand(-40, 0);
+                    this.vy = rand(2, 5);
+                }
+            };
+            Piece.prototype.draw = function (ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation * Math.PI / 180);
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                ctx.restore();
+            };
+
+            function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resize);
+
+            // create initial pieces (but hidden until triggered)
+            function createPieces(n) {
+                pieces.length = 0;
+                for (let i = 0; i < n; i++) pieces.push(new Piece());
+            }
+            createPieces(0); // start empty
+
+            let running = false;
+            let frame = 0;
+            function loop() {
+                ctx.clearRect(0, 0, W, H);
+                if (running) {
+                    for (let p of pieces) { p.update(); p.draw(ctx); }
+                    frame++;
+                    // gradually fade out after some time
+                    if (frame > 240) { // ~4 seconds at 60fps
+                        // remove some pieces
+                        pieces.splice(0, Math.ceil(pieces.length * 0.06));
+                        if (pieces.length === 0) running = false;
+                    }
+                }
+                requestAnimationFrame(loop);
+            }
+            loop();
+
+            // button handler
+            const btn = document.getElementById('surpriseBtn');
+            btn.addEventListener('click', function () {
+                // toggle aria
+                const pressed = btn.getAttribute('aria-pressed') === 'true';
+                btn.setAttribute('aria-pressed', !pressed);
+
+                // spawn confetti
+                createPieces(180);
+                running = true;
+                frame = 0;
+
+                // small bounce
+                btn.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 300, easing: 'ease-out' });
+
+                // try to play sound if present
+                const audio = document.getElementById('party-audio');
+                if (audio) {
+                    audio.currentTime = 0;
+                    const p = audio.play();
+                    if (p && p.catch) p.catch(() => {/* autoplay blocked — user gesture required */ });
+                }
+            });
+
+            // expose a public function if needed
+            window.triggerConfetti = function (count = 160) {
+                createPieces(count);
+                running = true;
+                frame = 0;
+            };
+        })();
+    </script>
+
+    <!-- Optional: add an audio file named "party.mp3" in same folder and uncomment the line below.
+       Note: many browsers block autoplay — the audio will play reliably after the user clicks the page. -->
+    <!-- <audio id="party-audio" src="party.mp3" preload="auto"></audio> -->
+
+</body>
+
+</html>
